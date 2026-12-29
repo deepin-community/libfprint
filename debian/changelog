@@ -1,3 +1,10 @@
+libfprint (1:1.94.9-1deepin5) unstable; urgency=medium
+
+  * fix: report finger-needed during ELAN MOC matching
+    - Cover verification and identification in the USB replay test
+
+ -- Hualet Wang <wangyaohua@uniontech.com>  Tue, 29 Dec 2026 22:06:58 +0800
+
 libfprint (1:1.94.9-1deepin4) unstable; urgency=medium
 
   * fix: complete cancellation during image device activation
