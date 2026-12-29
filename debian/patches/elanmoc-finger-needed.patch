@@ -1,0 +1,46 @@
+Description: Report when ELAN MOC is waiting for a finger
+ Clients waiting for finger-needed can otherwise miss an early match.
+ Check both verify and identify using the existing ELAN MOC recording.
+Author: Hualet Wang <wangyaohua@uniontech.com>
+Last-Update: 2026-12-29
+
+--- a/libfprint/drivers/elanmoc/elanmoc.c
++++ b/libfprint/drivers/elanmoc/elanmoc.c
+@@ -811,6 +811,7 @@
+
+     case IDENTIFY_WAIT_FINGER:
+       fp_info ("elanmoc %s VERIFY_WAIT_FINGER", __func__);
++      fpi_device_report_finger_status (dev, FP_FINGER_STATUS_NEEDED);
+       cmd_buf = elanmoc_compose_cmd (&elanmoc_verify_cmd);
+       elanmoc_get_cmd (dev, cmd_buf, elanmoc_verify_cmd.cmd_len, elanmoc_verify_cmd.resp_len, 1, elanmoc_identify_cb);
+       break;
+--- a/tests/elanmoc/custom.py
++++ b/tests/elanmoc/custom.py
+@@ -57,10 +57,19 @@ stored = d.list_prints_sync()
+ print("listing done")
+ assert len(stored) == 1
+ assert stored[0].equal(p)
++
++# Both matching operations should tell clients when to present a finger.
++finger_states = []
++d.connect("notify::finger-status",
++          lambda dev, prop: finger_states.append(dev.get_finger_status()))
++expected_states = [FPrint.FingerStatusFlags.NEEDED, FPrint.FingerStatusFlags.NONE]
++
+ print("verifying")
+ assert d.get_finger_status() == FPrint.FingerStatusFlags.NONE
+ verify_res, verify_print = d.verify_sync(p)
+ assert d.get_finger_status() == FPrint.FingerStatusFlags.NONE
++assert finger_states == expected_states
++finger_states.clear()
+ print("verify done")
+ del p
+ assert verify_res == True
+@@ -79,6 +88,7 @@ del deserialized_prints
+ while not identified:
+     ctx.iteration(True)
+
++assert finger_states == expected_states
+ print("deleting")
+ d.delete_print_sync(p)
+ print("delete done")
